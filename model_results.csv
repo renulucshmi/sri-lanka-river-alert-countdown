@@ -1,0 +1,5 @@
+Model,C-index,ROC-AUC,PR-AUC,Precision,Recall,F1,F2,MCC,Balanced acc.
+Metres left (rule),0.766,0.868,0.369,0.275,0.641,0.385,0.506,0.362,0.764
+Logistic regression,0.79,0.884,0.341,0.295,0.577,0.39,0.484,0.358,0.742
+Cox regression,0.793,0.897,0.369,0.262,0.765,0.39,0.553,0.389,0.81
+Random Survival Forest,0.774,0.887,0.465,0.256,0.725,0.379,0.531,0.371,0.792

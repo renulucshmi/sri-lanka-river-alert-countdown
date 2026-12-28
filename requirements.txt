@@ -1,0 +1,11 @@
+requests
+pandas>=2.2
+matplotlib
+notebook
+nbconvert
+ipykernel
+scikit-learn>=1.9,<1.10
+joblib
+numexpr
+osqp
+shap
