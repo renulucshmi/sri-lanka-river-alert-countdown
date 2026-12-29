@@ -1,6 +1,7 @@
 # logs from the .bat files
 step*_output.txt
 step*_install_log.txt
+app_install_log.txt
 weather_output.txt
 # double-click helpers for my laptop
 *.bat

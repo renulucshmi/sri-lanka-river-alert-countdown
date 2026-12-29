@@ -15,7 +15,9 @@ The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph
 | `03_features_target.ipynb` | Makes the features and the "hours until alert" target |
 | `04_train_compare.ipynb` | Tunes, trains and compares the models |
 | `05_explain_shap.ipynb` | Shows why the model warns, and checks it with SHAP |
-| `river_model.py` | Code shared by the notebooks |
+| `river_model.py` | Model code shared by the notebooks and the app |
+| `app.py` | The app |
+| `river_live.py` | Prepares live readings for the app |
 | `river_clean.csv` | The cleaned dataset |
 | `river_features.csv` | The table used for training and testing |
 | `weather_collected_by_me.csv` | The weather data |
@@ -47,7 +49,7 @@ Result: **262,868 readings from 38 stations, with 259 alert starts.**
 - **Target:** hours until the alert level, up to 48 hours. If no alert is seen, the row is *censored*, not counted as "never".
 - **Split by time:** settings were tuned on 1 August to 9 September. The models were compared, and the warning line was set, on 10 September to 13 October. The test months start on 16 October.
 - **Tuning:** 8 combinations for EBM, 16 each for CatBoost and LightGBM, and 3 each for the Survival Forest and random forest.
-- **Flood rule:** more rain, a faster rise or fewer metres left can never lower the risk in the EBM. This improved the tuning score in all four comparisons in notebook 04 (0.42 with the rule, 0.39 to 0.41 without).
+- **Flood rule:** more rain, a faster rise or fewer metres left can never lower the risk in the EBM. This improved the tuning score in all four comparisons in notebook 04 (0.42 to 0.43 with the rule, 0.38 to 0.40 without).
 
 ## Results
 
@@ -55,11 +57,11 @@ Result: **262,868 readings from 38 stations, with 259 alert starts.**
 
 | Model | PR-AUC, compare period | PR-AUC, test | Recall | Precision | MCC |
 |---|---|---|---|---|---|
-| LightGBM | 0.537 | 0.465 | 0.728 | 0.301 | 0.416 |
+| LightGBM | 0.531 | 0.472 | 0.748 | 0.261 | 0.383 |
 | CatBoost | 0.509 | 0.464 | 0.681 | 0.308 | 0.406 |
 | Survival Forest | 0.506 | 0.449 | 0.691 | 0.289 | 0.392 |
 | Random forest (baseline) | 0.525 | 0.432 | 0.721 | 0.263 | 0.377 |
-| **EBM (main model)** | **0.521** | **0.431** | 0.711 | 0.232 | 0.340 |
+| **EBM (main model)** | **0.520** | **0.430** | 0.705 | 0.232 | 0.339 |
 | Logistic regression (baseline) | 0.533 | 0.398 | 0.715 | 0.307 | 0.416 |
 | Metres left (simple rule) | 0.345 | 0.369 | 0.634 | 0.278 | 0.363 |
 | Naive Bayes (baseline) | 0.303 | 0.164 | 0.567 | 0.146 | 0.195 |
@@ -81,7 +83,7 @@ The strongest features are the rain across the river basin in the last 12 hours,
 - Less than one year of data, so it cannot learn yearly seasons.
 - About 3 in 4 hourly warnings are false, because the warning line was set to avoid missing floods.
 - The first warning typically comes only 2 hours before the alert.
-- The PR-AUC differences between the EBM and every model except Naive Bayes could be luck. For example, the 95% range is -0.045 to +0.041 against random forest and -0.073 to +0.003 against LightGBM.
+- LightGBM scores slightly better than the EBM (95% range of the PR-AUC difference: -0.084 to -0.001). The EBM is clearly better than Naive Bayes. Its differences from the other models could be luck, for example -0.045 to +0.040 against random forest.
 - At its warning line, logistic regression gave fewer false warnings than the EBM.
 - The test months were looked at while the project was being developed, so the final scores may be slightly hopeful.
 - Weather was tested as extra features on the training months. It gave no clear gain, so the model uses river data only.
@@ -95,6 +97,14 @@ python -m pip install --no-deps scikit-survival==0.28.0
 ```
 
 Then run the notebooks in order, 01 to 05. `scikit-survival` is installed separately because one of its helpers, `ecos`, needs a C++ compiler on Windows. This project does not use `ecos`.
+
+## The app
+
+```
+python -m streamlit run app.py
+```
+
+It opens in the browser and runs on your own computer. **Live now** needs the internet. **Replay a past day** works without it. The app shows every station, the chance of an alert within 12 hours, why the model gave that chance, and a what-if tool. The model gives a chance only for rivers that are below the alert level and rose at least 0.2 m in 3 hours, because it was trained only on those moments.
 
 ## AI assistance
 

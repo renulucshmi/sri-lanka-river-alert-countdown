@@ -12,3 +12,5 @@ shap
 catboost
 lightgbm
 interpret-core>=0.7.8
+streamlit
+altair
