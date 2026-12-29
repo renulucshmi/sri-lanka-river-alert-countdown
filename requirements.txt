@@ -9,3 +9,6 @@ joblib
 numexpr
 osqp
 shap
+catboost
+lightgbm
+interpret-core>=0.7.8

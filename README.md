@@ -1,8 +1,8 @@
 # Sri Lanka river alert countdown
 
-**Question:** when a Sri Lankan river is rising, how many hours are left until it reaches its alert level?
+**Question:** when a Sri Lankan river is rising, will it reach its alert level in the next 12 hours, and about how long is left?
 
-This project uses **survival analysis** (time until an event) on water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
+The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
 
 ## Files
 
@@ -13,12 +13,13 @@ This project uses **survival analysis** (time until an event) on water level and
 | `01_collect_data.ipynb` | Joins my readings with the older ones |
 | `02_clean_data.ipynb` | Removes errors and marks the alerts |
 | `03_features_target.ipynb` | Makes the features and the "hours until alert" target |
-| `04_train_compare.ipynb` | Trains and compares the models |
-| `05_explain_shap.ipynb` | Explains the model's warnings with SHAP |
+| `04_train_compare.ipynb` | Tunes, trains and compares the models |
+| `05_explain_shap.ipynb` | Shows why the model warns, and checks it with SHAP |
+| `river_model.py` | Code shared by the notebooks |
 | `river_clean.csv` | The cleaned dataset |
 | `river_features.csv` | The table used for training and testing |
 | `weather_collected_by_me.csv` | The weather data |
-| `river_model.pkl` | The chosen model |
+| `river_model.pkl` | The trained EBM and Survival Forest |
 
 ## Data sources
 
@@ -44,31 +45,45 @@ Result: **262,868 readings from 38 stations, with 259 alert starts.**
 
 - **Rows:** hours when a river is below its alert level and rose at least 0.2 m in 3 hours.
 - **Target:** hours until the alert level, up to 48 hours. If no alert is seen, the row is *censored*, not counted as "never".
-- **Split by time:** train before mid-October, test from 16 October. Settings were chosen using September and October only.
+- **Split by time:** settings were tuned on 1 August to 9 September. The models were compared, and the warning line was set, on 10 September to 13 October. The test months start on 16 October.
+- **Tuning:** 8 combinations for EBM, 16 each for CatBoost and LightGBM, and 3 each for the Survival Forest and random forest.
+- **Flood rule:** more rain, a faster rise or fewer metres left can never lower the risk in the EBM. This improved the tuning score in all four comparisons in notebook 04 (0.42 with the rule, 0.39 to 0.41 without).
 
-## Results on the test months
+## Results
 
-Yes/no measures ask: "will it reach the alert level within 12 hours?"
+"Will it reach the alert level within 12 hours?" The first column is the period used to compare the models. The other columns are the test months.
 
-| Model | PR-AUC | C-index | Recall | Precision |
-|---|---|---|---|---|
-| Metres left (simple rule) | 0.369 | 0.766 | 0.641 | 0.275 |
-| Logistic regression | 0.341 | 0.790 | 0.577 | 0.295 |
-| Cox regression | 0.369 | **0.793** | **0.765** | 0.262 |
-| **Random Survival Forest** (chosen) | **0.465** | 0.774 | 0.725 | 0.256 |
+| Model | PR-AUC, compare period | PR-AUC, test | Recall | Precision | MCC |
+|---|---|---|---|---|---|
+| LightGBM | 0.537 | 0.465 | 0.728 | 0.301 | 0.416 |
+| CatBoost | 0.509 | 0.464 | 0.681 | 0.308 | 0.406 |
+| Survival Forest | 0.506 | 0.449 | 0.691 | 0.289 | 0.392 |
+| Random forest (baseline) | 0.525 | 0.432 | 0.721 | 0.263 | 0.377 |
+| **EBM (main model)** | **0.521** | **0.431** | 0.711 | 0.232 | 0.340 |
+| Logistic regression (baseline) | 0.533 | 0.398 | 0.715 | 0.307 | 0.416 |
+| Metres left (simple rule) | 0.345 | 0.369 | 0.634 | 0.278 | 0.363 |
+| Naive Bayes (baseline) | 0.303 | 0.164 | 0.567 | 0.146 | 0.195 |
 
-A guessing model would have a PR-AUC of 0.063. The forest warned at least once before 85 of 89 alerts.
+Scores can change by about 0.01 on another computer. `model_results.csv` holds the scores of the latest run.
 
-## Why the model warns (SHAP)
+A guessing model would have a PR-AUC of 0.063 on the test months. The EBM warned at least once before 85 of 89 alerts.
 
-The strongest features are the metres left before the alert level, then the rain across the river basin in the last 12 hours, then the rain at the station in the last 3 hours. SHAP explains what the model learned, not what causes a flood.
+**Why EBM is the main model:** not because it has the best score. It scores about the same as random forest, and a little below LightGBM and CatBoost. It is the main model because people must be able to check a flood warning, and an EBM can be read completely.
+
+**Hours left:** on the 696 test rows where an alert really came, the Survival Forest was wrong by 9.9 hours on average. Always guessing 11 hours was wrong by 12.2 hours. So this is only a rough guide.
+
+## Why the model warns
+
+The strongest features are the rain across the river basin in the last 12 hours, then the metres left before the alert level, then the rise in the last hour. SHAP agrees with the EBM's own graphs. This explains what the model learned, not what causes a flood.
 
 ## Limits
 
 - Less than one year of data, so it cannot learn yearly seasons.
 - About 3 in 4 hourly warnings are false, because the warning line was set to avoid missing floods.
-- The first warning typically comes only 3 hours before the alert.
-- The forest's lead over the simple rule may be luck: the 95% range of the PR-AUC difference is -0.004 to +0.183.
+- The first warning typically comes only 2 hours before the alert.
+- The PR-AUC differences between the EBM and every model except Naive Bayes could be luck. For example, the 95% range is -0.045 to +0.041 against random forest and -0.073 to +0.003 against LightGBM.
+- At its warning line, logistic regression gave fewer false warnings than the EBM.
+- The test months were looked at while the project was being developed, so the final scores may be slightly hopeful.
 - Weather was tested as extra features on the training months. It gave no clear gain, so the model uses river data only.
 - The limits used for cleaning (1 m, 30 minutes, 200 mm) are our own choices.
 
