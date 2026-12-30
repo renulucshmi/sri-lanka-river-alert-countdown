@@ -81,6 +81,7 @@ The strongest features are the rain across the river basin in the last 12 hours,
 ## Limits
 
 - Less than one year of data, so it cannot learn yearly seasons.
+- Some overfitting: the EBM's ROC-AUC is about 0.92 on the training months and 0.86 on the test months.
 - About 3 in 4 hourly warnings are false, because the warning line was set to avoid missing floods.
 - The first warning typically comes only 2 hours before the alert.
 - LightGBM scores slightly better than the EBM (95% range of the PR-AUC difference: -0.084 to -0.001). The EBM is clearly better than Naive Bayes. Its differences from the other models could be luck, for example -0.045 to +0.040 against random forest.
