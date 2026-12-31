@@ -40,7 +40,11 @@ def old_readings():
 
 @st.cache_data(ttl=600, show_spinner="Getting the newest readings...")
 def live_readings():
-    return download()
+    """Returns (readings, problem). A problem is also remembered for 10 minutes, so the app stays fast."""
+    try:
+        return download(), None
+    except Exception as error:                # no internet, or the service is down
+        return None, type(error).__name__
 
 saved = load_model()
 ebm, forest, line = saved["ebm"], saved["survival_forest"], saved["warning_line"]
@@ -52,8 +56,10 @@ st.caption("Will a rising river reach its alert level in the next 12 hours?")
 st.warning("Student project, not an official flood warning. In danger, follow the Disaster Management Centre "
            "(call 117) and the Irrigation Department.")
 
+live, problem = live_readings()
+
 with st.sidebar:
-    mode = st.radio("Readings", ["Live now", "Replay a past day"])
+    mode = st.radio("Readings", ["Live now", "Replay a past day"], index=0 if problem is None else 1)
     wanted = None
     if mode == "Replay a past day":
         example = st.selectbox("Example", list(EXAMPLES))
@@ -66,16 +72,18 @@ with st.sidebar:
         st.caption("The model never trained on these months (from 16 October).")
     elif st.button("Refresh"):
         live_readings.clear()
+        st.rerun()
 
 if mode == "Live now":
-    try:
-        readings = live_readings()
-    except Exception as error:
-        st.error("Could not get live readings. Check the internet, or choose **Replay a past day** on the left.")
-        st.caption(f"Reason: {type(error).__name__}")
+    if problem:
+        st.error("Could not get live readings. Choose **Replay a past day** on the left.")
+        st.caption(f"Reason: {problem}")
         st.stop()
+    readings = live
     now = pd.Timestamp.now(tz="Asia/Colombo").tz_localize(None)
 else:
+    if problem:
+        st.info("Live readings are not available right now, so the app shows a past day.")
     everything = old_readings()
     time = everything["Observation_Time"]
     readings = everything[(time > now - pd.Timedelta(days=6)) & (time <= now)]

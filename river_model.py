@@ -14,6 +14,35 @@ DIRECTION = {"gap_to_alert": -1, "rise_1h": 1, "rise_3h": 1, "rise_6h": 1, "rise
 FEATURES = list(DIRECTION)
 
 
+class SmallForest:
+    """A light copy of a trained Survival Forest, for the app.
+
+    It keeps only what is needed to predict: the splits of each tree and the survival curve in each leaf.
+    So the app does not need the scikit-survival package, which is hard to install on some computers.
+    """
+
+    def __init__(self, forest):
+        self.unique_times_ = np.asarray(forest.unique_times_)
+        self.trees = [(t.tree_.feature.copy(), t.tree_.threshold.copy(), t.tree_.children_left.copy(),
+                       t.tree_.children_right.copy(), t.tree_.value[:, :, 1].astype(np.float32))
+                      for t in forest.estimators_]
+
+    def predict_survival_function(self, X, return_array=True):
+        X = np.asarray(X, dtype=np.float32)
+        rows = np.arange(len(X))
+        total = np.zeros((len(X), len(self.unique_times_)))
+        for feature, threshold, left, right, curve in self.trees:
+            node = np.zeros(len(X), dtype=int)               # every row starts at the top of the tree
+            while True:
+                inside = left[node] != -1                    # rows that have not reached a leaf yet
+                if not inside.any():
+                    break
+                go_left = X[rows, feature[node]] <= threshold[node]
+                node = np.where(inside, np.where(go_left, left[node], right[node]), node)
+            total += curve[node]
+        return total / len(self.trees)                       # average of all trees
+
+
 def table(X):
     """Make sure the columns are in the right order."""
     return X[FEATURES] if isinstance(X, pd.DataFrame) else pd.DataFrame(np.asarray(X), columns=FEATURES)
