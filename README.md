@@ -2,6 +2,8 @@
 
 **Open the app:** https://sri-lanka-river-alert.streamlit.app
 
+**Get the dataset:** https://huggingface.co/datasets/renulucshmi/sri-lanka-river-levels-alerts
+
 **Question:** when a Sri Lankan river is rising, will it reach its alert level in the next 12 hours, and about how long is left?
 
 The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
@@ -28,6 +30,8 @@ graphs/              all graphs, in the order they appear in the notebooks
 ```
 
 ## Data sources
+
+The cleaned data is published on [Hugging Face](https://huggingface.co/datasets/renulucshmi/sri-lanka-river-levels-alerts). It was made from these sources:
 
 | Data | Period (2026) | Source |
 |---|---|---|
