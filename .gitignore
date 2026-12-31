@@ -13,3 +13,7 @@ sri_lanka_weekly_notified_diseases_2006_2020.csv
 river_raw_combined.csv
 .ipynb_checkpoints/
 __pycache__/
+# files I no longer use, and logs
+old files/
+logs/
+tidy_new/

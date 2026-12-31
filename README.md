@@ -4,24 +4,26 @@
 
 The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
 
-## Files
+## Project structure
 
-| File | What it does |
-|---|---|
-| `collect_river_data.py` | Collects river readings from the Irrigation Department's public map service |
-| `collect_weather_data.py` | Collects hourly weather for each station from Open-Meteo |
-| `01_collect_data.ipynb` | Joins my readings with the older ones |
-| `02_clean_data.ipynb` | Removes errors and marks the alerts |
-| `03_features_target.ipynb` | Makes the features and the "hours until alert" target |
-| `04_train_compare.ipynb` | Tunes, trains and compares the models |
-| `05_explain_shap.ipynb` | Shows why the model warns, and checks it with SHAP |
-| `river_model.py` | Model code shared by the notebooks and the app |
-| `app.py` | The app |
-| `river_live.py` | Prepares live readings for the app |
-| `river_clean.csv` | The cleaned dataset |
-| `river_features.csv` | The table used for training and testing |
-| `weather_collected_by_me.csv` | The weather data |
-| `river_model.pkl` | The trained EBM and Survival Forest |
+```
+app.py               the app
+notebooks/           run these in order
+  01_collect_data.ipynb      joins my readings with the older ones
+  02_clean_data.ipynb        removes errors and marks the alerts
+  03_features_target.ipynb   makes the features and draws the data
+  04_train_compare.ipynb     tunes, trains and compares the models
+  05_explain_shap.ipynb      shows why the model warns, and checks it with SHAP
+src/                 shared code
+  collect_river_data.py      collects river readings from the Irrigation Department
+  collect_weather_data.py    collects hourly weather from Open-Meteo
+  river_live.py              prepares live readings for the app
+  river_model.py             model code used by the notebooks and the app
+data/raw/            readings before cleaning
+data/processed/      cleaned readings and the table used for training
+model/               the trained model and its scores
+graphs/              all graphs, in the order they appear in the notebooks
+```
 
 ## Data sources
 
@@ -66,7 +68,7 @@ Result: **262,868 readings from 38 stations, with 259 alert starts.**
 | Metres left (simple rule) | 0.345 | 0.369 | 0.634 | 0.278 | 0.363 |
 | Naive Bayes (baseline) | 0.303 | 0.164 | 0.567 | 0.146 | 0.195 |
 
-Scores can change by about 0.01 on another computer. `model_results.csv` holds the scores of the latest run.
+Scores can change by about 0.01 on another computer. `model/model_results.csv` holds the scores of the latest run.
 
 A guessing model would have a PR-AUC of 0.063 on the test months. The EBM warned at least once before 85 of 89 alerts.
 
@@ -97,7 +99,7 @@ python -m pip install -r requirements.txt
 python -m pip install --no-deps scikit-survival==0.28.0
 ```
 
-Then run the notebooks in order, 01 to 05. `scikit-survival` is installed separately because one of its helpers, `ecos`, needs a C++ compiler on Windows. This project does not use `ecos`.
+Then run the notebooks in the `notebooks` folder in order, 01 to 05. `scikit-survival` is installed separately because one of its helpers, `ecos`, needs a C++ compiler on Windows. This project does not use `ecos`.
 
 ## The app
 

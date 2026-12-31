@@ -1,11 +1,13 @@
 """Sri Lanka river alert countdown: the app.   Run it with:  streamlit run app.py"""
 import pickle
+import sys
 
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
+sys.path.insert(0, "src")      # shared code is in src
 from river_live import download, features, latest
 from river_model import FEATURES, hours_if_alert, one_chance, pushes
 
@@ -25,18 +27,18 @@ st.set_page_config(page_title="River alert countdown", page_icon="🌊", layout=
 # ---------- load once and remember ----------
 @st.cache_resource
 def load_model():
-    with open("river_model.pkl", "rb") as f:
+    with open("model/river_model.pkl", "rb") as f:
         return pickle.load(f)
 
 @st.cache_data
 def usual_push():
     """The average training row: every push is measured from here."""
-    data = pd.read_csv("river_features.csv")
+    data = pd.read_csv("data/processed/river_features.csv")
     return pushes(load_model()["ebm"], data[data["split"] == "train"]).mean(axis=0)
 
 @st.cache_data
 def old_readings():
-    return pd.read_csv("river_clean.csv", parse_dates=["Observation_Time"])
+    return pd.read_csv("data/processed/river_clean.csv", parse_dates=["Observation_Time"])
 
 @st.cache_data(ttl=600, show_spinner="Getting the newest readings...")
 def live_readings():
@@ -220,10 +222,10 @@ with tab_model:
     st.write("**Explainable Boosting Machine (EBM).** It learns one graph for each feature and adds them up, "
              "so every chance can be checked. A **Random Survival Forest** gives the rough hours left.")
     st.write("**Scores on months the models never trained on** (PR-AUC, higher is better; guessing gives 0.063)")
-    st.dataframe(pd.read_csv("model_results.csv")[["Model", "PR-AUC", "Recall", "Precision", "MCC"]],
+    st.dataframe(pd.read_csv("model/model_results.csv")[["Model", "PR-AUC", "Recall", "Precision", "MCC"]],
                  hide_index=True, width="stretch")
     st.write("EBM does not have the best score. It was chosen because people must be able to check a flood warning.")
-    st.image("graph11_feature_curves.png", caption="The EBM's six strongest graphs. Above 1 = more likely than usual.")
+    st.image("graphs/12_feature_curves.png", caption="The EBM's six strongest graphs. Above 1 = more likely than usual.")
     st.write("**Limits:** less than one year of data, many false warnings, and the first warning usually comes "
              "only about 2 hours before the alert. It uses river readings only, not weather forecasts.")
     st.caption("River data: Irrigation Department of Sri Lanka. Older readings collected by hhumal (GitHub, MIT License).")

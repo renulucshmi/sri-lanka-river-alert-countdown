@@ -1,5 +1,5 @@
 """Collect Sri Lanka river gauge readings from the Irrigation Department's public map service.
-Run:  pip install requests pandas   then   python collect_river_data.py
+Run:  pip install requests pandas   then   python src/collect_river_data.py
 Source method: github.com/hhumal/Irrigation-Dept-Manual-River-Gauge-Readings (MIT). Credit it in your report.
 """
 import os
@@ -8,7 +8,7 @@ import pandas as pd
 
 URL = ("https://services3.arcgis.com/J7ZFXmR8rSmQ3FGf/arcgis/rest/services/"
        "gauges_2_view/FeatureServer/0/query")
-OUT = "river_gauges_collected_by_me.csv"
+OUT = "data/raw/river_gauges_collected_by_me.csv"
 KEEP = ["basin", "gauge", "Observation_Time", "water_level", "rain_fall",
         "alertpull", "minorpull", "majorpull"]
 

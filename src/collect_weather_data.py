@@ -1,5 +1,5 @@
 """Collect hourly weather for every river station, from the free Open-Meteo service.
-Run:  python collect_weather_data.py
+Run:  python src/collect_weather_data.py
 Weather data by Open-Meteo.com (CC BY 4.0). Credit it in your report.
 """
 import time
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     # GMT to Sri Lankan time
     df["time"] = pd.to_datetime(df["time"]) + pd.Timedelta(hours=5, minutes=30)
     df = df.dropna(subset=VARIABLES, how="all")   # the last days may not be ready yet
-    df.to_csv("weather_collected_by_me.csv", index=False)
+    df.to_csv("data/raw/weather_collected_by_me.csv", index=False)
     print("rows:", len(df), "| stations:", df["gauge"].nunique())
     print("from", df["time"].min(), "to", df["time"].max())
     print("missing values:", df[VARIABLES].isna().sum().to_dict())
