@@ -1,5 +1,7 @@
 # Sri Lanka river alert countdown
 
+**Open the app:** https://sri-lanka-river-alert.streamlit.app
+
 **Question:** when a Sri Lankan river is rising, will it reach its alert level in the next 12 hours, and about how long is left?
 
 The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
@@ -107,7 +109,7 @@ Then run the notebooks in the `notebooks` folder in order, 01 to 05. `scikit-sur
 python -m streamlit run app.py
 ```
 
-It opens in the browser and runs on your own computer. **Live now** needs the internet. **Replay a past day** works without it. The app shows every station, the chance of an alert within 12 hours, why the model gave that chance, and a what-if tool. The model gives a chance only for rivers that are below the alert level and rose at least 0.2 m in 3 hours, because it was trained only on those moments.
+The app is online at https://sri-lanka-river-alert.streamlit.app. The command above runs it on your own computer. **Live now** needs the internet. **Replay a past day** works without it. The app shows every station, the chance of an alert within 12 hours, why the model gave that chance, and a what-if tool. The model gives a chance only for rivers that are below the alert level and rose at least 0.2 m in 3 hours, because it was trained only on those moments.
 
 ## AI assistance
 

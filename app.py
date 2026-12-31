@@ -123,8 +123,9 @@ with tab_all:
         box.metric(status, int((everyone["status"] == status).sum()))
     show = everyone.rename_axis("Station").reset_index()
     show["chance"] = show["chance"] * 100
+    show["last_reading"] = show["Station"].map(readings.groupby("gauge")["Observation_Time"].max())
     st.dataframe(
-        show[["Station", "basin", "status", "chance", "level", "gap_to_alert", "rise_3h", "time"]],
+        show[["Station", "status", "chance", "level", "gap_to_alert", "rise_3h", "last_reading", "basin"]],
         hide_index=True, width="stretch", height=460,
         column_config={"basin": "River", "status": "Status",
                        "chance": st.column_config.ProgressColumn("Chance of alert in 12 h", format="%.0f%%",
@@ -132,7 +133,7 @@ with tab_all:
                        "level": st.column_config.NumberColumn("Level (m)", format="%.2f"),
                        "gap_to_alert": st.column_config.NumberColumn("Metres left", format="%.2f"),
                        "rise_3h": st.column_config.NumberColumn("Rise in 3 h (m)", format="%.2f"),
-                       "time": st.column_config.DatetimeColumn("Hour of reading", format="D MMM, HH:mm")})
+                       "last_reading": st.column_config.DatetimeColumn("Last reading", format="D MMM, HH:mm")})
     st.caption(f"A **warning** means the chance is {line:.0%} or more. The line is low on purpose, because missing a "
                "flood is worse than a false warning. In testing, about 3 in 4 hourly warnings were false. "
                "There is no chance for rivers that rose less than 0.2 m in 3 hours, because the model learned "
