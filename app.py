@@ -1,4 +1,5 @@
 """Sri Lanka river alert countdown: the app.   Run it with:  streamlit run app.py"""
+import html
 import pickle
 import sys
 
@@ -23,7 +24,7 @@ INPUTS = {"gap_to_alert": ("Metres left before alert", "m", 0.01, 7.0, 0.01),
           "rain_24h": ("Station rain, 24 h", "mm", 0.0, 350.0, 1.0),
           "rain_72h": ("Station rain, 72 h", "mm", 0.0, 400.0, 1.0)}
 MAIN_INPUTS = ["gap_to_alert", "basin_rain_12h", "rise_1h", "rise_3h"]
-TEAL, ORANGE = "#0B6B78", "#C44E00"
+NAVY, ORANGE = "#1B3A6B", "#C44E00"
 STATUS = ["On alert", "Warning", "Rising, no warning", "Not rising fast", "No recent reading"]
 CELL_COLOUR = {"On alert": "background-color: #FFD9D9; color: #8C1010", "Warning": "background-color: #FFF0C2; color: #6B4700"}
 PAGES = ["All rivers", "One river", "Try it", "About"]
@@ -33,10 +34,22 @@ EXAMPLES = {"Caught alert: Putupaula": ("Putupaula", "2026-10-26 17:00"),
             "Choose my own time": (None, "2026-11-28 12:00")}
 
 st.set_page_config(page_title="River alert countdown", page_icon=":material/water:")
-# less empty space at the top, numbers that fit side by side on a phone, and darker small text
-st.html("<style>.block-container {padding-top: 3rem} [data-testid='stMetricValue'] {font-size: 1.5rem} "
-        "[data-testid='stCaptionContainer'] {opacity: 1} [data-testid='stCaptionContainer'] p {color: #46605F; opacity: 1} "
-        "div:has(> .st-key-answer) {position: sticky; top: 3.5rem; z-index: 5; background: white}</style>")
+# the look of the page; the main colours are in .streamlit/config.toml
+st.html("""<style>
+.block-container {padding-top: 3rem}
+h1 {font-size: 2rem !important; border-bottom: 3px solid #1B3A6B; padding-bottom: .6rem !important; margin-bottom: .7rem !important}
+h3 {font-size: 1.25rem !important}
+[data-testid="stMetric"] {border: 1px solid #D3DCEA; border-radius: 12px; padding: .7rem 1rem}
+[data-testid="stMetricValue"] {font-size: 1.5rem}
+[data-testid="stCaptionContainer"] {opacity: 1}
+[data-testid="stCaptionContainer"] p {color: #46566E; opacity: 1}
+div:has(> .st-key-answer) {position: sticky; top: 3.5rem; z-index: 5; background: white}
+@media (max-width: 600px) {          /* three number boxes fit side by side on a phone */
+  [data-testid="stMetric"] {padding: .5rem .55rem}
+  [data-testid="stMetricValue"] {font-size: 1.15rem}
+  [data-testid="stMetricLabel"] p {font-size: .78rem}
+}
+</style>""")
 
 
 # ---------- load once and remember ----------
@@ -115,12 +128,21 @@ def room(gap):
     """How far the river is from its alert level."""
     return f"{gap:.2f} m below" if gap > 0 else f"{-gap:.2f} m above" if gap < -0.005 else "at"
 
+BOX_COLOURS = {"alert": ("#FFE3E3", "#C62828", "#7A1010"), "warning": ("#FFF4D6", "#D98E04", "#5C3B00"),
+               "calm": ("#EEF2F8", "#1B3A6B", "#14233D")}      # background, left edge, text
+
+def big_box(kind, number, title, text):
+    """The main answer: one big number with a short explanation."""
+    back, edge, ink = BOX_COLOURS[kind]
+    st.html(f"""<div style="background:{back}; border-left:8px solid {edge}; border-radius:12px; padding:1rem 1.2rem;
+                            color:{ink}; display:flex; gap:1.3rem; align-items:center">
+        <div style="font-size:clamp(2.2rem, 8vw, 3rem); font-weight:700; line-height:1; white-space:nowrap">{number}</div>
+        <div><div style="font-size:1.15rem; font-weight:700">{title}</div>{html.escape(text)}</div></div>""")
+
 def answer(chance, text):
-    """The main answer in one coloured box."""
-    if chance >= line:
-        st.warning(f"**Warning: {chance:.0%} chance of an alert in the next 12 hours.** {text}")
-    else:
-        st.info(f"**No warning: {chance:.0%} chance of an alert in the next 12 hours.** {text}")
+    warn = chance >= line
+    big_box("warning" if warn else "calm", f"{chance:.0%}", "Warning" if warn else "No warning",
+            f"Chance of an alert in the next 12 hours. {text}")
 
 def why(row):
     """Show the strongest reasons for the chance. row holds the ten inputs."""
@@ -135,10 +157,10 @@ def why(row):
         y=alt.Y("reason:N", title=None, sort=alt.EncodingSortField("push", order="descending"),
                 axis=alt.Axis(labelLimit=260, labelFontSize=14, labelOverlap=False, ticks=False, domain=False)),
         color=alt.Color("effect:N", legend=None,
-                        scale=alt.Scale(domain=["Raises the chance", "Lowers the chance"], range=[ORANGE, TEAL])),
+                        scale=alt.Scale(domain=["Raises the chance", "Lowers the chance"], range=[ORANGE, NAVY])),
         tooltip=["reason", "effect", alt.Tooltip("push:Q", format="+.2f", title="Effect on the score")]
     ).properties(height=210), width="stretch")
-    st.caption(f"Orange raises the chance and teal lowers it, compared with a usual rising river. "
+    st.caption(f"Orange raises the chance and navy lowers it, compared with a usual rising river. "
                f"These are the {SHOWN} strongest of the 10 inputs.")
 
 
@@ -290,7 +312,7 @@ station = station_place.selectbox("River station", names, key="station", on_chan
 r = everyone.loc[station]
 
 if r["status"] == "On alert":
-    st.error(f"**On alert now.** {station} is {room(r['gap_to_alert'])} its alert level.")
+    big_box("alert", f"{-r['gap_to_alert']:.2f} m", "On alert now", f"{station} is this far above its alert level.")
 elif pd.notna(r["chance"]):
     answer(r["chance"], f"{station} is {room(r['gap_to_alert'])} its alert level.")
 elif r["status"] == "Not rising fast":
@@ -301,7 +323,7 @@ else:
         st.markdown(f"**No recent reading.** {station} does not have enough readings from the last few hours.")
 
 if pd.notna(r["level"]):
-    with st.container(horizontal=True, gap="medium"):
+    with st.container(horizontal=True, gap="small"):
         st.metric("Level now", f"{r['level']:.2f} m", width="content")
         st.metric("Alert level", f"{r['alert_level']:.2f} m", width="content")
         if pd.notna(r["rise_3h"]):
@@ -314,7 +336,7 @@ if pd.notna(r["chance"]):
 # the level in the last 3 days
 past = readings[(readings["gauge"] == station) & (readings["Observation_Time"] > now - pd.Timedelta(days=3))]
 if len(past):
-    level = alt.Chart(past).mark_line(color=TEAL, point=alt.OverlayMarkDef(size=12)).encode(
+    level = alt.Chart(past).mark_line(color=NAVY, point=alt.OverlayMarkDef(size=12, color=NAVY)).encode(
         x=alt.X("Observation_Time:T", title=None, axis=alt.Axis(format="%d %b", tickCount="day", labelFontSize=14, grid=False)),
         y=alt.Y("water_level:Q", title="Water level (m)", scale=alt.Scale(zero=False), axis=alt.Axis(tickCount=5, labelFontSize=14, titleFontSize=14)),
         tooltip=[alt.Tooltip("Observation_Time:T", format="%d %b %H:%M", title="Time"),
