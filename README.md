@@ -6,7 +6,7 @@
 
 **Question:** when a Sri Lankan river is rising, will it reach its alert level in the next 12 hours, and about how long is left?
 
-The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
+The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph per feature and adds them up, so every warning can be read and checked. A **Random Survival Forest** gives a rough estimate of the hours left, if an alert comes within 48 hours. The data is water level and rainfall readings from the Irrigation Department. It is coursework for CM4371 Machine Learning, University of Moratuwa. It is **not** an official flood warning.
 
 ## Project structure
 
@@ -83,7 +83,7 @@ A guessing model would have a PR-AUC of 0.060 on the test months.
 
 **Why EBM is the main model:** not because it has the best score. It scores about the same as random forest, and a little below LightGBM and CatBoost. It is the main model because people must be able to check a flood warning, and an EBM can be read completely.
 
-**Hours left:** on the 698 test rows where an alert really came, the Survival Forest was wrong by 9.8 hours on average. Always guessing 11 hours was wrong by 12.2 hours. So this is only a rough guide.
+**Hours left:** this guess only applies **if** an alert comes within 48 hours. On the 698 test rows where that really happened, the Survival Forest was wrong by 9.8 hours on average. Always guessing 11 hours was wrong by 12.2 hours. So this is only a rough guide.
 
 ## Why the model warns
 

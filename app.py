@@ -311,7 +311,8 @@ with why_place:
     if pd.notna(r["chance"]):
         why(r, height=260)
         hours = float(hours_if_alert(forest, rivers.loc[[station], FEATURES].astype(float))[0])
-        st.caption(f"If an alert comes, a rough guess is in about {hours:.0f} hours. In testing this guess was wrong by about 10 hours on average.")
+        st.caption(f"**If** an alert comes within 48 hours, a rough guess is in about {hours:.0f} hours. "
+                   "In testing this guess was wrong by about 10 hours on average.")
 
 with right:
     with st.expander("See all rivers"):
