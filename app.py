@@ -29,23 +29,24 @@ SHOWN = 5      # how many reasons to show
 LIVE, OWN = "Rivers now", "Describe a river"
 STORMS = {"Past alert": ("Putupaula", "2026-10-26 17:00"),            # an alert that the model caught
           "Past false warning": ("Thaldena", "2026-12-30 03:00")}
-MEANING = {LIVE: "The newest readings from the Irrigation Department. Choose any river.",
-           "Past alert": "A real storm on 26 October 2026 at Putupaula. The app gave a warning, and the river did reach its alert level.",
-           "Past false warning": "A real storm on 30 December 2026 at Thaldena. The app gave a warning, but the river stopped below "
-                                 "its alert level.",
-           OWN: "Answer three simple questions about any river and get its chance."}
+MEANING = ["Newest readings", "Putupaula, 26 October 2026", "Thaldena, 30 December 2026", "Answer three questions"]
 
-st.set_page_config(page_title="River alert countdown", page_icon=":material/water:")
+st.set_page_config(page_title="River alert countdown", page_icon=":material/water:", layout="wide")
 # the look of the page; the main colours are in .streamlit/config.toml
 st.html("""<style>
-.block-container {padding-top: 3rem}
-h1 {font-size: 2rem !important; border-bottom: 3px solid #1B3A6B; padding-bottom: .6rem !important; margin-bottom: .7rem !important}
+.block-container {padding: 3.9rem 3rem 2rem; max-width: 1500px}
+.st-key-panel {background: #EEF2F8; border-radius: 14px; padding: 1.2rem 1.3rem}
+.st-key-panel [data-testid="stSelectbox"] div[role="group"], .st-key-panel [data-baseweb="select"] > div {background: white}
+h1 {font-size: 2rem !important; padding: 0 !important}
+.st-key-top {border-bottom: 3px solid #1B3A6B; padding-bottom: .6rem}
+.st-key-top [data-testid="stHeadingWithActionElements"] {margin: 0}
 h3 {font-size: 1.25rem !important}
 [data-testid="stMetric"] {border: 1px solid #D3DCEA; border-radius: 12px; padding: .7rem 1rem}
 [data-testid="stMetricValue"] {font-size: 1.5rem}
 [data-testid="stCaptionContainer"] {opacity: 1}
 [data-testid="stCaptionContainer"] p {color: #46566E; opacity: 1}
-@media (max-width: 600px) {          /* three number boxes fit side by side on a phone */
+@media (max-width: 600px) {
+  .block-container {padding: 4.6rem 1rem 2rem}          /* three number boxes fit side by side on a phone */
   [data-testid="stMetric"] {padding: .5rem .55rem}
   [data-testid="stMetricValue"] {font-size: 1.15rem}
   [data-testid="stMetricLabel"] p {font-size: .78rem}
@@ -128,7 +129,7 @@ def answer(chance, text):
     big_box("warning" if warn else "calm", f"{chance:.0%}", "Warning" if warn else "No warning",
             f"Chance of an alert in the next 12 hours. {text}")
 
-def why(row):
+def why(row, height=210):
     """Show the strongest reasons for the chance. row holds the ten inputs."""
     st.subheader("Why this answer?")
     push = pushes(ebm, pd.DataFrame([row])[FEATURES])[0] - usual_push()
@@ -136,69 +137,77 @@ def why(row):
                                  for f in FEATURES], "push": push})
     d["effect"] = np.where(d["push"] > 0, "Raises the chance", "Lowers the chance")
     d = d.loc[d["push"].abs().nlargest(SHOWN).index]
-    st.altair_chart(alt.Chart(d).mark_bar(size=20, cornerRadiusEnd=4).encode(
+    st.altair_chart(alt.Chart(d).mark_bar(size=height // 11, cornerRadiusEnd=4).encode(
         x=alt.X("push:Q", title=None, axis=alt.Axis(labels=False, ticks=False, grid=False)),
         y=alt.Y("reason:N", title=None, sort=alt.EncodingSortField("push", order="descending"),
                 axis=alt.Axis(labelLimit=260, labelFontSize=14, labelOverlap=False, ticks=False, domain=False)),
         color=alt.Color("effect:N", legend=None,
                         scale=alt.Scale(domain=["Raises the chance", "Lowers the chance"], range=[ORANGE, NAVY])),
         tooltip=["reason", "effect", alt.Tooltip("push:Q", format="+.2f", title="Effect on the score")]
-    ).properties(height=210), width="stretch")
+    ).properties(height=height), width="stretch")
     st.caption(f"Orange raises the chance and navy lowers it, compared with a usual rising river. "
                f"These are the {SHOWN} strongest of the 10 inputs.")
 
 
 # ---------- top of both pages ----------
-st.title("River alert countdown")
+top = st.container(key="top", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center")
+top.title("River alert countdown", width="content")
+page = top.segmented_control("Page", ["Predict", "About"], key="page", default="Predict", required=True,
+                              label_visibility="collapsed")
 st.write("Find out if a rising Sri Lankan river may reach its alert level in the next 12 hours. "
          "The alert level is the first danger level of a river, before a minor flood.")
-page = st.segmented_control("Page", ["Predict", "About"], key="page", default="Predict", required=True,
-                            label_visibility="collapsed")
 
 
 # ---------- about page ----------
 if page == "About":
-    st.write("The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph for each input and adds them up, "
-             "so every answer can be checked. These scores come from test months that were not used for training.")
-    a, b, c = st.columns(3)
-    a.metric("Alerts warned about", "86 of 128", help="Counting every alert in the test months.")
-    b.metric("ROC-AUC", "0.860", help="How well it ranks risky hours above safe ones. 0.5 is guessing and 1 is perfect.")
-    c.metric("PR-AUC", "0.408", help="A stricter score for rare events. Guessing gives 0.060.")
-    st.subheader("What the model learned")
-    st.image("graphs/12_feature_curves.png")
-    st.caption("The six strongest inputs. Above 1 means an alert is more likely than usual.")
-    st.subheader("Compared with other models")
-    scores = pd.read_csv("model/model_results.csv")[["Model", "PR-AUC", "ROC-AUC", "Recall", "Precision"]]
-    st.dataframe(scores.style.format("{:.3f}", subset=scores.columns[1:]), hide_index=True, width="stretch")
-    st.write("EBM does not have the best score. It was chosen because people must be able to check a flood warning.")
-    st.subheader("Limits")
-    st.markdown("""
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        st.write("The main model is an **Explainable Boosting Machine (EBM)**. It learns one graph for each input and adds them up, "
+                 "so every answer can be checked. These scores come from test months that were not used for training.")
+        a, b, c = st.columns(3)
+        a.metric("Alerts warned", "86 of 128", help="Counting every alert in the test months.")
+        b.metric("ROC-AUC", "0.860", help="How well it ranks risky hours above safe ones. 0.5 is guessing and 1 is perfect.")
+        c.metric("PR-AUC", "0.408", help="A stricter score for rare events. Guessing gives 0.060.")
+        st.subheader("Limits")
+        st.markdown("""
 - About 3 in 4 hourly warnings are false. The warning line is low because missing a flood is worse.
 - It gives no answer for a river that rises less than 0.2 m in 3 hours.
 - The first warning usually comes only about 2 hours before the alert.
 - It learned from less than one year of data, and it does not use weather forecasts.
 - It is a student project, not an official flood warning. In danger, call the Disaster Management Centre on 117.
 """)
-    st.caption("River data: Irrigation Department of Sri Lanka. Older readings collected by hhumal (GitHub, MIT License).")
+        st.caption("River data: Irrigation Department of Sri Lanka. Older readings collected by hhumal (GitHub, MIT License).")
+    with right:
+        st.subheader("What the model learned")
+        st.image("graphs/12_feature_curves.png")
+        st.caption("The six strongest inputs. Above 1 means an alert is more likely than usual.")
+        st.subheader("Compared with other models")
+        scores = pd.read_csv("model/model_results.csv")[["Model", "PR-AUC", "ROC-AUC", "Recall", "Precision"]]
+        st.dataframe(scores.style.format("{:.3f}", subset=scores.columns[1:]), hide_index=True, width="stretch")
+        st.write("EBM does not have the best score. It was chosen because people must be able to check a flood warning.")
     st.stop()
 
 
 # ---------- predict page ----------
-choice = st.segmented_control("What do you want to see?", [LIVE, *STORMS, OWN], key="choice", required=True,
-                              on_change=change_choice)
-st.caption(MEANING[choice])
+# inputs in the pale box on the left, the answer and graphs on the right
+left, right = st.columns([1, 2], gap="large")
+panel = left.container(key="panel")
+choice = panel.radio("**What do you want to see?**", [LIVE, *STORMS, OWN], key="choice", on_change=change_choice,
+                     captions=MEANING)
 
 if choice == OWN:
-    metres = st.slider("1. How far is the water below the alert level?", 0.1, 6.0, step=0.1, format="%.1f m", key="metres")
-    rise = st.segmented_control("2. How fast is the water rising?", list(RISE), key="rise", required=True)
-    rise_values = typical("rise_3h", *RISE[rise], ["rise_1h", "rise_3h", "rise_6h", "rise_12h"])
-    st.caption(f"{rise}: the water rose about {rise_values['rise_3h']:.1f} m in the last 3 hours.")
-    rain = st.segmented_control("3. How much rain fell along the river in the last 12 hours?", list(RAIN), key="rain", required=True)
-    rain_values = typical("basin_rain_12h", *RAIN[rain], ["basin_rain_12h", "rain_3h", "rain_12h", "rain_24h", "rain_72h"])
-    st.caption("None: almost no rain." if rain == "None" else f"{rain}: about {rain_values['basin_rain_12h']:.0f} mm of rain.")
-    values = {"gap_to_alert": metres, **rise_values, **rain_values}      # all ten inputs of the model
-    answer(float(one_chance(ebm, pd.DataFrame([values]))[0]), f"The river is {room(metres)} its alert level.")
-    why(values)
+    with panel:
+        metres = st.slider("1. How far is the water below the alert level?", 0.1, 6.0, step=0.1, format="%.1f m", key="metres")
+        rise = st.segmented_control("2. How fast is the water rising?", list(RISE), key="rise", required=True)
+        rise_values = typical("rise_3h", *RISE[rise], ["rise_1h", "rise_3h", "rise_6h", "rise_12h"])
+        st.caption(f"{rise}: the water rose about {rise_values['rise_3h']:.1f} m in the last 3 hours.")
+        rain = st.segmented_control("3. How much rain fell along the river in the last 12 hours?", list(RAIN), key="rain", required=True)
+        rain_values = typical("basin_rain_12h", *RAIN[rain], ["basin_rain_12h", "rain_3h", "rain_12h", "rain_24h", "rain_72h"])
+        st.caption("None: almost no rain." if rain == "None" else f"{rain}: about {rain_values['basin_rain_12h']:.0f} mm of rain.")
+        values = {"gap_to_alert": metres, **rise_values, **rain_values}      # all ten inputs of the model
+    with right:
+        answer(float(one_chance(ebm, pd.DataFrame([values]))[0]), f"The river is {room(metres)} its alert level.")
+        why(values, height=340)
     st.stop()
 
 if choice == LIVE:
@@ -240,69 +249,76 @@ names = list(rivers.index)
 if state.river not in names:
     state.river = names[0]
 state.river = state.river                     # keep the chosen river
-station = st.selectbox("River station", names, key="river", format_func=river_label)
+station = panel.selectbox("River station", names, key="river", format_func=river_label)
 r = rivers.loc[station]
-st.caption(f"{now:%d %b %Y, %H:%M}. Of {len(rivers)} stations, {count['On alert']} are on alert and {count['Warning']} have a warning.")
+panel.caption(f"{now:%d %b %Y, %H:%M}. Of {len(rivers)} stations, {count['On alert']} are on alert and {count['Warning']} have a warning.")
 
 # the answer
-if r["status"] == "On alert":
-    big_box("alert", f"{-r['gap_to_alert']:.2f} m", "On alert now", f"{station} is this far above its alert level.")
-elif pd.notna(r["chance"]):
-    answer(r["chance"], f"{station} is {room(r['gap_to_alert'])} its alert level.")
-elif r["status"] == "Not rising fast":
-    big_box("calm", f"{r['gap_to_alert']:.2f} m", "Not rising fast", f"{station} is this far below its alert level. "
-            "The model gives a chance only when a river rises at least 0.2 m in 3 hours.")
-else:
-    big_box("calm", "–", "No recent reading", f"{station} does not have enough readings from the last few hours.")
-if pd.notna(r["rise_1h"]) and abs(r["rise_1h"]) > 1:
-    st.info("The level changed by more than 1 m in one hour. It may be real, or a typing mistake in the reading.")
+with right:
+    if r["status"] == "On alert":
+        big_box("alert", f"{-r['gap_to_alert']:.2f} m", "On alert now", f"{station} is this far above its alert level.")
+    elif pd.notna(r["chance"]):
+        answer(r["chance"], f"{station} is {room(r['gap_to_alert'])} its alert level.")
+    elif r["status"] == "Not rising fast":
+        big_box("calm", f"{r['gap_to_alert']:.2f} m", "Not rising fast", f"{station} is this far below its alert level. "
+                "The model gives a chance only when a river rises at least 0.2 m in 3 hours.")
+    else:
+        big_box("calm", "–", "No recent reading", f"{station} does not have enough readings from the last few hours.")
+    if pd.notna(r["rise_1h"]) and abs(r["rise_1h"]) > 1:
+        st.info("The level changed by more than 1 m in one hour. It may be real, or a typing mistake in the reading.")
+with right:
+    level_place, why_place = st.columns(2, gap="large")
 # the level in the last 3 days
 past = readings[(readings["gauge"] == station) & (readings["Observation_Time"] > now - pd.Timedelta(days=3))]
-if len(past):
-    level = alt.Chart(past).mark_line(color=NAVY, point=alt.OverlayMarkDef(size=12, color=NAVY)).encode(
-        x=alt.X("Observation_Time:T", title=None, axis=alt.Axis(format="%d %b", tickCount="day", labelFontSize=14, grid=False)),
-        y=alt.Y("water_level:Q", title="Water level (m)", scale=alt.Scale(zero=False), axis=alt.Axis(tickCount=5, labelFontSize=14, titleFontSize=14)),
-        tooltip=[alt.Tooltip("Observation_Time:T", format="%d %b %H:%M", title="Time"),
-                 alt.Tooltip("water_level:Q", format=".2f", title="Level (m)")])
-    limit = pd.DataFrame({"y": [past["alertpull"].iloc[-1]], "text": ["Alert level"]})
-    rule = alt.Chart(limit).mark_rule(color=ORANGE, strokeDash=[6, 4]).encode(y="y:Q")
-    text = alt.Chart(limit).mark_text(color=ORANGE, align="left", dx=5, dy=-8, fontSize=14).encode(
-        x=alt.value(0), y="y:Q", text="text:N")
-    st.subheader("Water level, last 3 days")
-    st.altair_chart((level + rule + text).properties(height=260), width="stretch")
+with level_place:
+    if len(past):
+        level = alt.Chart(past).mark_line(color=NAVY, point=alt.OverlayMarkDef(size=12, color=NAVY)).encode(
+            x=alt.X("Observation_Time:T", title=None, axis=alt.Axis(format="%d %b", tickCount="day", labelFontSize=14, grid=False)),
+            y=alt.Y("water_level:Q", title="Water level (m)", scale=alt.Scale(zero=False), axis=alt.Axis(tickCount=5, labelFontSize=14, titleFontSize=14)),
+            tooltip=[alt.Tooltip("Observation_Time:T", format="%d %b %H:%M", title="Time"),
+                     alt.Tooltip("water_level:Q", format=".2f", title="Level (m)")])
+        limit = pd.DataFrame({"y": [past["alertpull"].iloc[-1]], "text": ["Alert level"]})
+        rule = alt.Chart(limit).mark_rule(color=ORANGE, strokeDash=[6, 4]).encode(y="y:Q")
+        text = alt.Chart(limit).mark_text(color=ORANGE, align="left", dx=5, dy=-8, fontSize=14).encode(
+            x=alt.value(0), y="y:Q", text="text:N")
+        st.subheader("Water level, last 3 days")
+        st.altair_chart((level + rule + text).properties(height=260), width="stretch")
 
-if choice in STORMS and pd.notna(r["gap_to_alert"]):
-    later = everything[(everything["gauge"] == station) & (time > now) & (time <= now + pd.Timedelta(hours=48))]
-    hit = later[later["water_level"] >= later["alertpull"]]
-    with st.expander("What really happened next?"):
-        if r["gap_to_alert"] <= 0:
-            st.write("The river was already on alert.")
-        elif len(hit):
-            wait = (hit["Observation_Time"].iloc[0] - now) / pd.Timedelta(hours=1)
-            st.write("The river reached its alert level **less than 1 hour later**." if wait < 1 else
-                     f"The river reached its alert level about **{wait:.0f} hours later**.")
-        elif len(later):
-            # say "no alert" only if the readings really cover the 48 hours
-            times = [now, *later["Observation_Time"], now + pd.Timedelta(hours=48)]
-            longest = max(b - a for a, b in zip(times, times[1:])) / pd.Timedelta(hours=1)
-            if longest <= 6:
-                st.write("The readings show **no alert** in the next 48 hours.")
+with right:
+    if choice in STORMS and pd.notna(r["gap_to_alert"]):
+        later = everything[(everything["gauge"] == station) & (time > now) & (time <= now + pd.Timedelta(hours=48))]
+        hit = later[later["water_level"] >= later["alertpull"]]
+        with st.expander("What really happened next?"):
+            if r["gap_to_alert"] <= 0:
+                st.write("The river was already on alert.")
+            elif len(hit):
+                wait = (hit["Observation_Time"].iloc[0] - now) / pd.Timedelta(hours=1)
+                st.write("The river reached its alert level **less than 1 hour later**." if wait < 1 else
+                         f"The river reached its alert level about **{wait:.0f} hours later**.")
+            elif len(later):
+                # say "no alert" only if the readings really cover the 48 hours
+                times = [now, *later["Observation_Time"], now + pd.Timedelta(hours=48)]
+                longest = max(b - a for a, b in zip(times, times[1:])) / pd.Timedelta(hours=1)
+                if longest <= 6:
+                    st.write("The readings show **no alert** in the next 48 hours.")
+                else:
+                    st.write("No alert was seen, but **the readings are not complete**: in the next 48 hours there is a "
+                             f"gap of about {longest:.0f} hours. So an alert may have been missed.")
             else:
-                st.write("No alert was seen, but **the readings are not complete**: in the next 48 hours there is a "
-                         f"gap of about {longest:.0f} hours. So an alert may have been missed.")
-        else:
-            st.write("There are no later readings.")
+                st.write("There are no later readings.")
 
-if pd.notna(r["chance"]):
-    why(r)
-    hours = float(hours_if_alert(forest, rivers.loc[[station], FEATURES].astype(float))[0])
-    st.caption(f"If an alert comes, a rough guess is in about {hours:.0f} hours. In testing this guess was wrong by about 10 hours on average.")
+with why_place:
+    if pd.notna(r["chance"]):
+        why(r, height=260)
+        hours = float(hours_if_alert(forest, rivers.loc[[station], FEATURES].astype(float))[0])
+        st.caption(f"If an alert comes, a rough guess is in about {hours:.0f} hours. In testing this guess was wrong by about 10 hours on average.")
 
-with st.expander("See all rivers"):
-    show = rivers.rename_axis("Station").reset_index()
-    show["river_chance"] = [f"{c:.0%}" if pd.notna(c) else "–" for c in show["chance"]]
-    show["room"] = [room(g) if pd.notna(g) else "–" for g in show["gap_to_alert"]]
-    show["status"] = show["status"].astype(str)
-    st.dataframe(show[["Station", "status", "river_chance", "room"]].style.map(lambda s: CELL_COLOUR.get(s, ""), subset=["status"]),
-                 hide_index=True, width="stretch", height=420,
-                 column_config={"status": "Status", "river_chance": "Chance in 12 h", "room": "From alert level"})
+with right:
+    with st.expander("See all rivers"):
+        show = rivers.rename_axis("Station").reset_index()
+        show["river_chance"] = [f"{c:.0%}" if pd.notna(c) else "–" for c in show["chance"]]
+        show["room"] = [room(g) if pd.notna(g) else "–" for g in show["gap_to_alert"]]
+        show["status"] = show["status"].astype(str)
+        st.dataframe(show[["Station", "status", "river_chance", "room"]].style.map(lambda s: CELL_COLOUR.get(s, ""), subset=["status"]),
+                     hide_index=True, width="stretch", height=420,
+                     column_config={"status": "Status", "river_chance": "Chance in 12 h", "room": "From alert level"})
