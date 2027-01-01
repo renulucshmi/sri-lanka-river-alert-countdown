@@ -35,9 +35,10 @@ def features(df):
     parts = []
     for station, d in df.groupby("gauge"):
         d = d.set_index("Observation_Time")
+        d["read_at"] = d.index                                    # the real time of each reading
         clock = d.resample("1h", label="right", closed="right")
         h = pd.DataFrame({"level": clock["water_level"].last(), "rain": clock["rain_fall"].sum(),
-                          "alert_level": clock["alertpull"].last()})
+                          "alert_level": clock["alertpull"].last(), "read_at": clock["read_at"].last()})
         h = h.reindex(pd.date_range(h.index.min(), end, freq="h", name="time"))
         h["has_reading"] = h["level"].notna()
         h["level"] = h["level"].ffill(limit=2)
@@ -57,6 +58,6 @@ def features(df):
 
 
 def latest(h, now, max_age=3):
-    """The newest hour with a real reading at each station, if it is at most 3 hours old."""
-    recent = h[h["has_reading"] & (h["time"] >= now - pd.Timedelta(hours=max_age))]
+    """The newest hour with a real reading at each station, if that reading is at most 3 hours old."""
+    recent = h[h["has_reading"] & h["read_at"].between(now - pd.Timedelta(hours=max_age), now)]
     return recent.sort_values("time").groupby("station").tail(1).set_index("station").sort_index()

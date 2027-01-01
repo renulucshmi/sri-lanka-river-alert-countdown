@@ -28,13 +28,14 @@ STATUS = {"On alert": "red", "Warning": "orange", "Rising, no warning": "blue",
           "Not rising fast": "gray", "No recent reading": "gray"}
 CELL_COLOUR = {"On alert": "background-color: #FFD9D9; color: #8C1010", "Warning": "background-color: #FFE8CC; color: #7A3300",
                "Rising, no warning": "background-color: #DCEBFB; color: #174A80"}
-PAGES = ["All rivers", "One river", "Try it yourself", "About the model"]
+PAGES = ["All rivers", "One river", "Try it yourself", "About"]
 EXAMPLES = {"Caught alert: Putupaula": ("Putupaula", "2026-10-26 17:00"),
             "False warning: Thaldena": ("Thaldena", "2026-12-30 03:00"),
             "Choose my own time": (None, "2026-11-28 12:00")}
 
 st.set_page_config(page_title="River alert countdown", page_icon="🌊", layout="wide")
-st.html("<style>.block-container {padding-top: 2.5rem}</style>")      # less empty space at the top
+# less empty space at the top, and numbers that fit side by side on a phone
+st.html("<style>.block-container {padding-top: 2.5rem} [data-testid='stMetricValue'] {font-size: 1.5rem}</style>")
 
 
 # ---------- load once and remember ----------
@@ -184,7 +185,7 @@ if page == "Try it yourself":
     why(values)
     st.stop()
 
-if page == "About the model":
+if page == "About":
     st.write("**In short:** in the test months, the model warned before 86 of 128 alerts (67%). About 3 in 4 hourly warnings "
              "were false. The warning line is low on purpose, because missing a flood is worse than a false warning.")
     st.write("**Explainable Boosting Machine (EBM).** It learns one graph for each input and adds them up, "
@@ -300,7 +301,7 @@ else:
         st.markdown(f"**No recent reading.** {station} does not have enough readings from the last few hours.")
 
 if pd.notna(r["level"]):
-    with st.container(horizontal=True, gap="large"):
+    with st.container(horizontal=True, gap="medium"):
         st.metric("Level now", f"{r['level']:.2f} m", width="content")
         st.metric("Alert level", f"{r['alert_level']:.2f} m", width="content")
         if pd.notna(r["rise_3h"]):

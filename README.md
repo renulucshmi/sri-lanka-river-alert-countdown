@@ -127,7 +127,7 @@ The app is online at https://sri-lanka-river-alert.streamlit.app. The command ab
 | **All rivers** | Every station with its status, its chance of an alert and its level. Click a river to open it |
 | **One river** | The answer for one river, its last 3 days, and what raised or lowered the chance |
 | **Try it yourself** | Enter your own values with sliders and get a prediction. It works even when all rivers are calm |
-| **About the model** | The model's graphs, scores and limits |
+| **About** | The model's graphs, scores and limits |
 
 The model gives a chance only for rivers that are below the alert level and rose at least 0.2 m in 3 hours, because it was trained only on those moments.
 
