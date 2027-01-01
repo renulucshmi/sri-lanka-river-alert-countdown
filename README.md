@@ -120,13 +120,13 @@ Then run the notebooks in the `notebooks` folder in order, 01 to 05. `scikit-sur
 python -m streamlit run app.py
 ```
 
-The app is online at https://sri-lanka-river-alert.streamlit.app. The command above runs it on your own computer. **Live now** needs the internet. **Replay a past day** and **Try it yourself** work without it.
+The app is online at https://sri-lanka-river-alert.streamlit.app. The command above runs it on your own computer. **Live now** needs the internet. **Replay a past day** and **Try it** work without it.
 
 | Page | What it does |
 |---|---|
 | **All rivers** | Every station with its status, its chance of an alert and its level. Click a river to open it |
-| **One river** | The answer for one river, its last 3 days, and what raised or lowered the chance |
-| **Try it yourself** | Enter your own values with sliders and get a prediction. It works even when all rivers are calm |
+| **One river** | The answer for one river, its last 3 days, and the strongest reasons |
+| **Try it** | Enter your own values with sliders and get a prediction. It works even when all rivers are calm |
 | **About** | The model's graphs, scores and limits |
 
 The model gives a chance only for rivers that are below the alert level and rose at least 0.2 m in 3 hours, because it was trained only on those moments.
