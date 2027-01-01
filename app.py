@@ -35,7 +35,8 @@ EXAMPLES = {"Caught alert: Putupaula": ("Putupaula", "2026-10-26 17:00"),
 st.set_page_config(page_title="River alert countdown", page_icon=":material/water:")
 # less empty space at the top, numbers that fit side by side on a phone, and darker small text
 st.html("<style>.block-container {padding-top: 3rem} [data-testid='stMetricValue'] {font-size: 1.5rem} "
-        "[data-testid='stCaptionContainer'] {opacity: 1} [data-testid='stCaptionContainer'] p {color: #46605F; opacity: 1}</style>")
+        "[data-testid='stCaptionContainer'] {opacity: 1} [data-testid='stCaptionContainer'] p {color: #46605F; opacity: 1} "
+        "div:has(> .st-key-answer) {position: sticky; top: 3.5rem; z-index: 5; background: white}</style>")
 
 
 # ---------- load once and remember ----------
@@ -153,16 +154,17 @@ if page == "Try it":
     storms = {"Putupaula storm": ("Putupaula", "2026-10-26 17:00:00"), "Thaldena storm": ("Thaldena", "2026-12-30 03:00:00")}
     with st.container(horizontal=True, vertical_alignment="center"):
         st.markdown("Try an example:", width="content")
-        st.button("Usual river", on_click=start_from, args=("Usual rising river", usual))
+        st.button("Usual rising river", on_click=start_from, args=("Usual rising river", usual))
         for name, (station, time) in storms.items():
             rows = pd.read_csv("data/processed/river_features.csv")
             row = rows[(rows["station"] == station) & (rows["time"] == time)].iloc[0]
             st.button(name, on_click=start_from, args=(name, row))
-    box = st.container()                      # the answer goes here, above the sliders
+    box = st.container(key="answer")          # the answer goes here, above the sliders, and stays visible
 
     def slider(f, place):
         name, unit, low, high, step = INPUTS[f]
-        return place.slider(f"{name} ({unit})", low, high, step=step, key="try " + f)
+        return place.slider(f"{name} ({unit})", low, high, step=step, key="try " + f,
+                            format="%.0f" if unit == "mm" else "%.2f")
 
     values = {f: slider(f, place) for f, place in zip(MAIN_INPUTS, [*st.columns(2), *st.columns(2)])}
     with st.expander("More values"):
@@ -209,6 +211,7 @@ if page == "About":
 
 # ---------- which time do we look at? ----------
 left, right = st.columns(2, vertical_alignment="bottom")
+station_place = right                         # the river list goes next to the other choices
 mode = left.segmented_control("Readings", ["Live now", "Replay a past day"], key="mode", required=True, on_change=change_time)
 if mode == "Live now":
     if problem:
@@ -220,7 +223,8 @@ if mode == "Live now":
 else:
     everything = old_readings()
     time = everything["Observation_Time"]
-    example = right.selectbox("Example", list(EXAMPLES), key="example", on_change=change_time)
+    left, station_place = st.columns(2)
+    example = left.selectbox("Example", list(EXAMPLES), key="example", on_change=change_time)
     now = pd.Timestamp(EXAMPLES[example][1])
     if example == "Choose my own time":
         state.setdefault("day", now.date())
@@ -259,8 +263,9 @@ count = everyone["status"].value_counts()
 
 # ---------- all rivers ----------
 if page == "All rivers":
-    st.markdown(f"**{now:%d %b %Y, %H:%M}:** {count['On alert']} on alert, {count['Warning']} with a warning, "
-                f"{len(everyone)} stations in total. Click a river to open it.")
+    alerts, warnings = count["On alert"], count["Warning"]
+    st.subheader(f"{alerts} on alert, {warnings} with a warning" if alerts + warnings else "No river is on alert or has a warning")
+    st.write(f"{len(everyone)} stations, {now:%d %b %Y, %H:%M}. Click a river to open it.")
     show = everyone.rename_axis("Station").reset_index()
     show["river_chance"] = [f"{c:.0%}" if pd.notna(c) else "–" for c in show["chance"]]
     show["room"] = [room(g) if pd.notna(g) else "–" for g in show["gap_to_alert"]]
@@ -281,7 +286,7 @@ names = list(everyone.index)
 if state.river not in names:
     state.river = names[0]
 state.station = state.river
-station = st.selectbox("River station", names, key="station", on_change=lambda: state.update(river=state.station))
+station = station_place.selectbox("River station", names, key="station", on_change=lambda: state.update(river=state.station))
 r = everyone.loc[station]
 
 if r["status"] == "On alert":
