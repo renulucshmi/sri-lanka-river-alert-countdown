@@ -18,7 +18,7 @@ NAMES = {"gap_to_alert": "Metres left before alert", "rise_1h": "Rise in 1 h (m)
 BLUE, ORANGE, GREY = "#1F5FA8", "#C44E00", "#8A8A8A"
 ORDER = ["On alert", "Warning", "Rising, no warning", "Not rising fast", "No recent reading"]
 EXAMPLES = {"Caught alert: Putupaula": ("Putupaula", "2026-10-26 17:00"),
-            "False warning: Padiyathalawa": ("Padiyathalawa", "2026-11-12 00:00"),
+            "False warning: Thaldena": ("Thaldena", "2026-12-30 03:00"),
             "Choose my own time": (None, "2026-11-28 12:00")}
 
 st.set_page_config(page_title="River alert countdown", page_icon="🌊", layout="wide")
@@ -180,9 +180,17 @@ with tab_one:
                 st.write("The river was already on alert.")
             elif len(hit):
                 wait = (hit["Observation_Time"].iloc[0] - now) / pd.Timedelta(hours=1)
-                st.write(f"The river reached its alert level about **{wait:.0f} hours later**.")
+                st.write("The river reached its alert level **less than 1 hour later**." if wait < 1 else
+                         f"The river reached its alert level about **{wait:.0f} hours later**.")
             elif len(later):
-                st.write("The readings show **no alert** in the next 48 hours.")
+                # say "no alert" only if the readings really cover the 48 hours
+                times = [now, *later["Observation_Time"], now + pd.Timedelta(hours=48)]
+                longest = max(b - a for a, b in zip(times, times[1:])) / pd.Timedelta(hours=1)
+                if longest <= 6:
+                    st.write("The readings show **no alert** in the next 48 hours.")
+                else:
+                    st.write("No alert was seen, but **the readings are not complete**: in the next 48 hours there is a "
+                             f"gap of about {longest:.0f} hours. So an alert may have been missed.")
             else:
                 st.write("There are no later readings.")
 
@@ -222,7 +230,7 @@ with tab_one:
 with tab_model:
     st.write("**Explainable Boosting Machine (EBM).** It learns one graph for each feature and adds them up, "
              "so every chance can be checked. A **Random Survival Forest** gives the rough hours left.")
-    st.write("**Scores on months the models never trained on** (PR-AUC, higher is better; guessing gives 0.063)")
+    st.write("**Scores on months the models never trained on** (PR-AUC, higher is better; guessing gives 0.060)")
     st.dataframe(pd.read_csv("model/model_results.csv")[["Model", "PR-AUC", "Recall", "Precision", "MCC"]],
                  hide_index=True, width="stretch")
     st.write("EBM does not have the best score. It was chosen because people must be able to check a flood warning.")
