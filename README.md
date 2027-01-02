@@ -120,7 +120,7 @@ Then run the notebooks in the `notebooks` folder in order, 01 to 05. `scikit-sur
 python -m streamlit run app.py
 ```
 
-The app is online at https://sri-lanka-river-alert.streamlit.app. The command above runs it on your own computer. **Live now** needs the internet. **Past alert**, **Past false warning** and **Describe a river** work without it. **Describe a river** asks three simple questions (distance to the alert level, speed of the rise, rain) and fills in the ten model inputs with the middle values of similar training rows.
+The app is online at https://sri-lanka-river-alert.streamlit.app. The command above runs it on your own computer. **Rivers now** needs the internet. **Past alert**, **Past false warning** and **Describe a river** work without it. **Describe a river** asks three simple questions (distance to the alert level, speed of the rise, rain) and fills in the ten model inputs with the middle values of similar training rows.
 
 | Page | What it does |
 |---|---|
